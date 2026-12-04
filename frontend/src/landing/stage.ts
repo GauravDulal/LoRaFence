@@ -111,27 +111,33 @@ export async function initStage(canvas: HTMLCanvasElement, section: HTMLElement,
   };
 
   // ambient occlusion makes the parts sit on each other like real objects
-  const composer = new EffectComposer(renderer);
+  // the composer renders offscreen, where the canvas's own antialias does nothing: give it MSAA
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
   const ao = new GTAOPass(scene, camera, 1, 1);
-  ao.updateGtaoMaterial({ radius: 0.32, distanceExponent: 1.6, thickness: 1.4, scale: 1.25, samples: 12 });
+  // thickness is the depth gap that still counts as contact: kept small so a part floating in front of
+  // another (a screw over the lid) doesn't print a dark halo on it
+  ao.updateGtaoMaterial({ radius: 0.2, distanceExponent: 1.6, thickness: 0.12, distanceFallOff: 1, scale: 1.2, samples: 12 });
   ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
   composer.addPass(ao);
   composer.addPass(new OutputPass());
 
   let w = 0;
   let h = 0;
-  let quality = 0; // 0 full, 1 no AO, 2 lower resolution
+  let quality = 0; // 0 full, 1 no AO, 2 lower resolution (still above 1x, never pixelated)
   const resize = () => {
     w = canvas.clientWidth;
     h = canvas.clientHeight;
     if (!w || !h) return;
-    const dpr = Math.min(window.devicePixelRatio, quality >= 2 ? 1 : 1.25);
+    const dpr = Math.min(window.devicePixelRatio, quality >= 2 ? 1.25 : 2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(dpr);
     composer.setSize(w, h);
-    ao.setSize(Math.round((w * dpr) / 2), Math.round((h * dpr) / 2));
+    // AO at full resolution up to 1.5x, three quarters above that
+    const aoScale = dpr > 1.5 ? 0.75 : 1;
+    ao.setSize(Math.round(w * dpr * aoScale), Math.round(h * dpr * aoScale));
     camera.aspect = w / h;
     // wide screens: the words sit on the left, so the frame is shifted to put the collar on the right
     if (w >= 900) camera.setViewOffset(w, h, -w * 0.17, 0, w, h);
@@ -175,8 +181,9 @@ export async function initStage(canvas: HTMLCanvasElement, section: HTMLElement,
     const t = clock.getElapsedTime();
 
     slow = slow * 0.95 + dt * 1000 * 0.05;
-    slowFor = slow > 26 ? slowFor + dt : 0;
-    if (slowFor > 1.2 && quality < 2) {
+    // only step quality down for sustained slowness (under ~30 fps for 2.5 s), not a load hiccup
+    slowFor = slow > 34 && document.visibilityState === "visible" ? slowFor + dt : 0;
+    if (slowFor > 2.5 && quality < 2) {
       quality += 1;
       slowFor = 0;
       if (quality === 1) ao.enabled = false;
@@ -250,6 +257,7 @@ export async function initStage(canvas: HTMLCanvasElement, section: HTMLElement,
     ro.disconnect();
     window.removeEventListener("pointermove", onPointer);
     composer.dispose();
+    target.dispose();
     renderer.dispose();
     pmrem.dispose();
   };
