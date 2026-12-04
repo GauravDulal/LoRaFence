@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --color-ink-950: #030014;
+  --color-ink-900: #0a0820;
+  --color-ink-850: #100d2b;
+  --color-ink-800: #17143a;
+  --color-ink-700: #252152;
+  --color-brand-400: #8b7dff;
+  --color-brand-500: #6d5dfc;
+  --color-brand-600: #5a48e8;
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-brand-400);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility card {
+  @apply rounded-xl border border-white/8 bg-ink-900/80 shadow-sm;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-brand-500 text-white hover:bg-brand-600;
+}
+
+@utility btn-ghost {
+  @apply btn border border-white/10 text-slate-200 hover:bg-white/5;
+}
+
+@utility btn-danger {
+  @apply btn border border-rose-500/40 text-rose-300 hover:bg-rose-500/10;
+}
+
+@utility input {
+  @apply w-full rounded-lg border border-white/10 bg-ink-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400 focus:outline-none;
+}
+
+@utility label {
+  @apply mb-1 block text-xs font-medium tracking-wide text-slate-400 uppercase;
+}
+
+@utility th-cell {
+  @apply px-4 py-2.5 text-left text-xs font-medium tracking-wide text-slate-400 uppercase;
+}
+
+@utility td-cell {
+  @apply px-4 py-3 text-sm;
+}
+
+/* Leaflet on a dark UI */
+.leaflet-container {
+  background: #0b0a1d;
+  font: inherit;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--color-ink-850);
+  color: #e2e8f0;
+  border: 1px solid rgb(255 255 255 / 0.08);
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: #94a3b8;
+}
+.leaflet-control-attribution {
+  background: rgb(3 0 20 / 0.7) !important;
+  color: #94a3b8 !important;
+}
+.leaflet-control-attribution a {
+  color: #c4b5fd !important;
+}
+.leaflet-bar a {
+  background: var(--color-ink-850);
+  color: #e2e8f0;
+  border-color: rgb(255 255 255 / 0.1);
+}
+.leaflet-bar a:hover {
+  background: var(--color-ink-700);
+}
+.dark-tiles {
+  filter: brightness(0.62) contrast(1.1) saturate(0.7) hue-rotate(200deg) invert(0.92);
+}

@@ -1,1 +1,45 @@
+# --- Secrets (AUDIT C1): never commit these --------------------------------------------------
+.env
+.env.*
+!.env.example
+**/secrets.h
+.seed-credentials.json
+*.pem
+*.key
+
+# --- Local data ---------------------------------------------------------------------------
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+
+# --- Python -------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# --- Node / frontend ----------------------------------------------------------------------
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+npm-debug.log*
+
+# --- Firmware build outputs ---------------------------------------------------------------
+firmware/**/build/
+parity
+parity.exe
+
+# --- Editors / OS / local agent tooling ---------------------------------------------------
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.claude/
+.mcp.json

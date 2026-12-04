@@ -1,0 +1,13 @@
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+tests
+*.db
+*.db-*
+.env
+.env.*
+.seed-credentials.json
+*.egg-info

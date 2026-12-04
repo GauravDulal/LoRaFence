@@ -1,0 +1,114 @@
+{
+  "description": "LoRaFence LF1 + geofence parity vectors. Key is PUBLIC test material only.",
+  "hmac_key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "frames": [
+    {
+      "fields": {
+        "node_uid": "NODE_1",
+        "seq": 1,
+        "fix_unix": 1767225600,
+        "lat": 27.6893,
+        "lon": 85.3278,
+        "hdop": 0.9,
+        "sats": 9,
+        "battery_mv": 3950,
+        "zone": "SAFE"
+      },
+      "frame": "LF1|NODE_1|1|1767225600|27.689300|85.327800|9|9|3950|S|6b77a5744d135acc"
+    },
+    {
+      "fields": {
+        "node_uid": "NODE_1",
+        "seq": 2,
+        "fix_unix": 1767225615,
+        "lat": 27.68875,
+        "lon": 85.3275,
+        "hdop": 0.9,
+        "sats": 9,
+        "battery_mv": 3950,
+        "zone": "WARNING"
+      },
+      "frame": "LF1|NODE_1|2|1767225615|27.688750|85.327500|9|9|3950|W|4a02527223d2fe32"
+    },
+    {
+      "fields": {
+        "node_uid": "NODE_1",
+        "seq": 3,
+        "fix_unix": 1767225630,
+        "lat": 27.6884,
+        "lon": 85.3265,
+        "hdop": 0.9,
+        "sats": 9,
+        "battery_mv": 3950,
+        "zone": "BREACH"
+      },
+      "frame": "LF1|NODE_1|3|1767225630|27.688400|85.326500|9|9|3950|B|aeb2fdb2ef71c530"
+    }
+  ],
+  "geofence": {
+    "inner": [
+      [
+        27.688771,
+        85.328188
+      ],
+      [
+        27.688981,
+        85.327117
+      ],
+      [
+        27.689651,
+        85.327594
+      ],
+      [
+        27.689654,
+        85.328408
+      ]
+    ],
+    "outer": [
+      [
+        27.688551,
+        85.328346
+      ],
+      [
+        27.688858,
+        85.326783
+      ],
+      [
+        27.689835,
+        85.327479
+      ],
+      [
+        27.689839,
+        85.328667
+      ]
+    ],
+    "margin_m": 20.0,
+    "points": [
+      {
+        "lat": 27.6893,
+        "lon": 85.3278,
+        "zone": "SAFE"
+      },
+      {
+        "lat": 27.68875,
+        "lon": 85.3275,
+        "zone": "WARNING"
+      },
+      {
+        "lat": 27.6884,
+        "lon": 85.3265,
+        "zone": "BREACH"
+      },
+      {
+        "lat": 27.68968,
+        "lon": 85.328,
+        "zone": "WARNING"
+      },
+      {
+        "lat": 27.6898,
+        "lon": 85.328,
+        "zone": "WARNING"
+      }
+    ]
+  }
+}

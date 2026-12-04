@@ -1,0 +1,54 @@
+# LoRaFence: PostgreSQL + API + web (nginx). Copy .env.example to .env and fill it in first.
+#   docker compose up --build        -> http://localhost:8080
+name: lorafence
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lorafence
+      POSTGRES_USER: lorafence
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lorafence -d lorafence"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      LORAFENCE_ENV: ${LORAFENCE_ENV:-production}
+      LORAFENCE_DATABASE_URL: postgresql+psycopg://lorafence:${POSTGRES_PASSWORD}@db:5432/lorafence
+      LORAFENCE_SECRET_KEY: ${LORAFENCE_SECRET_KEY:?set LORAFENCE_SECRET_KEY in .env}
+      LORAFENCE_FERNET_KEY: ${LORAFENCE_FERNET_KEY:?set LORAFENCE_FERNET_KEY in .env}
+      LORAFENCE_ADMIN_EMAIL: ${LORAFENCE_ADMIN_EMAIL:-admin@lorafence.local}
+      LORAFENCE_ADMIN_PASSWORD: ${LORAFENCE_ADMIN_PASSWORD:?set LORAFENCE_ADMIN_PASSWORD in .env}
+      LORAFENCE_COOKIE_SECURE: ${LORAFENCE_COOKIE_SECURE:-true}
+      LORAFENCE_CORS_ORIGINS: ${LORAFENCE_CORS_ORIGINS:-["http://localhost:8080"]}
+      LORAFENCE_SEED_DEMO: ${LORAFENCE_SEED_DEMO:-0}
+    volumes:
+      - api-data:/app/data
+    # Not published: only reachable through the web container (and gateways via the web port).
+    expose:
+      - "8000"
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${LORAFENCE_WEB_PORT:-8080}:8080"
+
+volumes:
+  db-data:
+  api-data:
