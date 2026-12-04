@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { errorMessage } from "../api";
-import logo from "../assets/logo_main.png";
+import collar from "../assets/photos/collar-hero.jpg";
+import { ErrorBanner, Mark } from "../components/ui";
 import { useAuth } from "../auth";
 
 export function LoginPage() {
@@ -30,30 +31,29 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-full place-items-center bg-[radial-gradient(ellipse_at_top,rgba(109,93,252,0.18),transparent_60%)] px-4 py-12">
-      <div className="w-full max-w-sm">
-        <Link to="/" className="mb-8 flex items-center justify-center gap-3">
-          <img src={logo} alt="" className="size-10 rounded-lg" width={40} height={40} />
-          <span className="text-lg font-semibold text-white">LoRaFence</span>
+    <div className="grid min-h-full bg-ground lg:grid-cols-2">
+      <div className="relative hidden overflow-hidden lg:block">
+        <img src={collar} alt="The LoRaFence collar on its strap" className="absolute inset-0 h-full w-full object-cover" width={1600} height={1600} />
+      </div>
+      <div className="flex flex-col px-6 py-8 sm:px-12">
+        <Link to="/" className="flex items-center gap-2 self-start text-fg">
+          <Mark size={26} />
+          <span className="font-display text-xl font-bold tracking-[0.01em]">LoRaFence</span>
         </Link>
-        <form onSubmit={submit} className="card space-y-4 p-6" noValidate>
+        <form onSubmit={submit} className="my-auto w-full max-w-sm space-y-5 py-12" noValidate>
           <div>
-            <h1 className="text-lg font-semibold text-white">Sign in</h1>
-            <p className="mt-1 text-sm text-slate-400">Rangers and operators only. Accounts are created by an admin.</p>
+            <h1 className="h-app">Sign in to the console</h1>
+            <p className="mt-1 text-sm text-soft">Rangers and operators only. Accounts are created by an admin.</p>
           </div>
-          {error && (
-            <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
-              {error}
-            </p>
-          )}
+          {error && <ErrorBanner message={error} />}
           <div>
-            <label htmlFor="email" className="label">
+            <label htmlFor="email" className="field-label">
               Email
             </label>
-            <input id="email" type="email" autoComplete="username" required className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id="email" type="email" autoComplete="username" required className="input h-10" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="password" className="label">
+            <label htmlFor="password" className="field-label">
               Password
             </label>
             <input
@@ -61,15 +61,18 @@ export function LoginPage() {
               type="password"
               autoComplete="current-password"
               required
-              className="input"
+              className="input h-10"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
-          <button type="submit" className="btn-primary w-full" disabled={busy || !email || !password}>
+          <button type="submit" className="btn-primary h-10 w-full" disabled={busy || !email || !password}>
             {busy ? "Signing in…" : "Sign in"}
           </button>
         </form>
+        <Link to="/" className="self-start text-sm text-soft hover:text-fg">
+          ← About LoRaFence
+        </Link>
       </div>
     </div>
   );

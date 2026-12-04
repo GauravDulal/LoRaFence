@@ -43,3 +43,7 @@ Thumbs.db
 .vscode/
 .claude/
 .mcp.json
+
+# Design tooling output and full-size photo originals (web copies live in frontend/src/assets/photos)
+frontend/.taste-skill/
+docs/media/google generated photos/

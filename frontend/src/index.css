@@ -1,23 +1,49 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
 
+/*
+ * One palette for the landing page and the console: warm charcoal, paper and an olive brass.
+ * In the console the brass is a data colour only (the SAFE zone, positive change), never chrome.
+ */
 @theme {
-  --color-ink-950: #030014;
-  --color-ink-900: #0a0820;
-  --color-ink-850: #100d2b;
-  --color-ink-800: #17143a;
-  --color-ink-700: #252152;
-  --color-brand-400: #8b7dff;
-  --color-brand-500: #6d5dfc;
-  --color-brand-600: #5a48e8;
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-ground: #141311; /* console page, true warm near-black */
+  --color-surface: #1d1c19; /* one lightness step up: panels */
+  --color-raised: #292824; /* nested panel, hover, input */
+  --color-line: #33312c; /* table rules, field borders */
+  --color-ink: #181715; /* landing dark ground */
+  --color-paper: #e8e8e3; /* landing pale ground, console primary control */
+  --color-fg: #ecebe6; /* console text */
+  --color-soft: #b4b3ab; /* secondary text */
+  --color-meta: #96958d; /* meta, column heads */
+  --color-muted: #5f5e58; /* secondary text on paper */
+  --color-brass: #c4b62a;
+  --color-safe: #c4b62a;
+  --color-warn: #ec8a3a;
+  --color-breach: #ef5350;
+  --color-nofix: #8d8c85;
+
+  --font-sans: "Barlow", system-ui, "Segoe UI", sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
 }
 
 @layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
   :focus-visible {
-    outline: 2px solid var(--color-brand-400);
+    outline: 2px solid var(--color-brass);
     outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-brass);
+    color: var(--color-ink);
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -29,74 +55,103 @@
   }
 }
 
-@utility card {
-  @apply rounded-xl border border-white/8 bg-ink-900/80 shadow-sm;
+/* ------------------------------------------------------------------ console kit --- */
+
+@utility num {
+  font-variant-numeric: tabular-nums;
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex h-9 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
 
+/* Primary by inversion: a paper pill with ink text. */
 @utility btn-primary {
-  @apply btn bg-brand-500 text-white hover:bg-brand-600;
+  @apply btn bg-paper text-ink hover:bg-white active:bg-soft;
 }
 
 @utility btn-ghost {
-  @apply btn border border-white/10 text-slate-200 hover:bg-white/5;
+  @apply btn border border-line text-fg hover:bg-raised active:bg-line;
 }
 
 @utility btn-danger {
-  @apply btn border border-rose-500/40 text-rose-300 hover:bg-rose-500/10;
+  @apply btn border border-breach/45 text-breach hover:bg-breach/10 active:bg-breach/20;
+}
+
+@utility btn-sm {
+  @apply h-8 px-3 text-[13px];
 }
 
 @utility input {
-  @apply w-full rounded-lg border border-white/10 bg-ink-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400 focus:outline-none;
+  @apply h-9 w-full rounded-lg border border-line bg-ground px-3 text-sm text-fg placeholder:text-meta focus:border-soft focus:outline-none;
 }
 
-@utility label {
-  @apply mb-1 block text-xs font-medium tracking-wide text-slate-400 uppercase;
+@utility field-label {
+  @apply mb-1.5 block text-[13px] font-medium text-soft;
+}
+
+@utility panel {
+  @apply rounded-xl bg-surface;
 }
 
 @utility th-cell {
-  @apply px-4 py-2.5 text-left text-xs font-medium tracking-wide text-slate-400 uppercase;
+  @apply px-4 py-2.5 text-left text-[13px] font-medium whitespace-nowrap text-meta;
 }
 
 @utility td-cell {
   @apply px-4 py-3 text-sm;
 }
 
-/* Leaflet on a dark UI */
+@utility h-app {
+  @apply font-display text-[28px] leading-tight font-semibold tracking-[0.005em] text-fg;
+}
+
+@utility h-panel {
+  @apply font-display text-lg leading-tight font-semibold text-fg;
+}
+
+/* ------------------------------------------------------------------ leaflet --- */
+
 .leaflet-container {
-  background: #0b0a1d;
+  background: #1b1a17;
   font: inherit;
 }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background: var(--color-ink-850);
-  color: #e2e8f0;
-  border: 1px solid rgb(255 255 255 / 0.08);
+  background: var(--color-raised);
+  color: var(--color-fg);
+  border-radius: 10px;
 }
 .leaflet-popup-content {
   margin: 12px 14px;
 }
 .leaflet-container a.leaflet-popup-close-button {
-  color: #94a3b8;
+  color: var(--color-soft);
 }
 .leaflet-control-attribution {
-  background: rgb(3 0 20 / 0.7) !important;
-  color: #94a3b8 !important;
+  background: rgb(20 19 17 / 0.8) !important;
+  color: var(--color-meta) !important;
 }
 .leaflet-control-attribution a {
-  color: #c4b5fd !important;
+  color: var(--color-soft) !important;
 }
 .leaflet-bar a {
-  background: var(--color-ink-850);
-  color: #e2e8f0;
-  border-color: rgb(255 255 255 / 0.1);
+  background: var(--color-raised);
+  color: var(--color-fg);
+  border-color: var(--color-line);
 }
 .leaflet-bar a:hover {
-  background: var(--color-ink-700);
+  background: var(--color-line);
 }
+.leaflet-tooltip {
+  background: var(--color-raised);
+  color: var(--color-fg);
+  border: 0;
+}
+.leaflet-tooltip-top::before {
+  border-top-color: var(--color-raised);
+}
+/* OpenStreetMap tiles turned into a warm, low-contrast night map so the zone colours lead. */
 .dark-tiles {
-  filter: brightness(0.62) contrast(1.1) saturate(0.7) hue-rotate(200deg) invert(0.92);
+  filter: invert(1) hue-rotate(180deg) grayscale(0.85) sepia(0.15) brightness(0.78) contrast(0.92);
 }

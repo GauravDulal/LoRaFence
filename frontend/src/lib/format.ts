@@ -1,10 +1,10 @@
 import type { AlertKind, Zone } from "../types";
 
 export const ZONE_STYLE: Record<Zone, { label: string; badge: string; dot: string; hex: string }> = {
-  SAFE: { label: "Safe", badge: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30", dot: "bg-emerald-400", hex: "#34d399" },
-  WARNING: { label: "Warning", badge: "bg-amber-500/15 text-amber-300 ring-amber-500/30", dot: "bg-amber-400", hex: "#fbbf24" },
-  BREACH: { label: "Breach", badge: "bg-rose-500/15 text-rose-300 ring-rose-500/30", dot: "bg-rose-500", hex: "#f43f5e" },
-  UNKNOWN: { label: "No fix", badge: "bg-slate-500/15 text-slate-300 ring-slate-500/30", dot: "bg-slate-400", hex: "#94a3b8" },
+  SAFE: { label: "Safe", badge: "bg-safe/14 text-safe", dot: "bg-safe", hex: "#c4b62a" },
+  WARNING: { label: "Warning", badge: "bg-warn/14 text-warn", dot: "bg-warn", hex: "#ec8a3a" },
+  BREACH: { label: "Breach", badge: "bg-breach/15 text-breach", dot: "bg-breach", hex: "#ef5350" },
+  UNKNOWN: { label: "No fix", badge: "bg-nofix/16 text-soft", dot: "bg-nofix", hex: "#8d8c85" },
 };
 
 export const ALERT_LABEL: Record<AlertKind, string> = {
@@ -36,7 +36,7 @@ export function timeAgo(iso: string | null, now = Date.now()): string {
 }
 
 export function dateTime(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" }) : "-";
+  return iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" }) : "–";
 }
 
 export function battery(mv: number): string {

@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { api, errorMessage } from "../api";
 import { useAuth } from "../auth";
 import { FleetMap } from "../components/FleetMap";
-import { Dialog, ErrorBanner, PageHeader, SecretReveal, Spinner, ZoneBadge } from "../components/ui";
+import { Column } from "../components/AppLayout";
+import { Dash, Dialog, ErrorBanner, PageHeader, SecretReveal, Spinner, ZoneBadge } from "../components/ui";
 import { useLoad } from "../hooks";
 import { battery, coord, dateTime, timeAgo } from "../lib/format";
 import { mergeTelemetry } from "../lib/telemetry";
@@ -41,7 +42,12 @@ export function NodeDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   if (node.loading && !node.data) return <Spinner label="Loading collar" fullscreen />;
-  if (node.error || !node.data) return <div className="p-6"><ErrorBanner message={node.error ?? "Collar not found"} onRetry={node.reload} /></div>;
+  if (node.error || !node.data)
+    return (
+      <Column>
+        <ErrorBanner message={node.error ?? "Collar not found"} onRetry={node.reload} />
+      </Column>
+    );
 
   const n = node.data;
   const fence = fences.data?.find((f) => f.id === n.geofence_id);
@@ -64,17 +70,41 @@ export function NodeDetailPage() {
     }
   }
 
+  const t = n.latest;
+  const fixCount = `${track.data?.length ?? 0}${(track.data?.length ?? 0) >= 2000 ? "+" : ""}`;
+  const facts: [string, ReactNode][] = [
+    ["Last seen", timeAgo(n.last_seen_at)],
+    ["Position", t ? <span className="num">{coord(t.lat)}, {coord(t.lon)}</span> : <Dash />],
+    ["GPS", t ? <span className="num">{t.sats} sats · HDOP {t.hdop.toFixed(1)}</span> : <Dash />],
+    ["Battery", t ? <span className="num">{battery(t.battery_mv)}</span> : <Dash />],
+    ["Signal", t?.rssi != null ? <span className="num">{t.rssi.toFixed(0)} dBm · SNR {t.snr?.toFixed(1) ?? "–"} dB</span> : <Dash />],
+    ["Fixes in window", <span className="num">{fixCount}</span>],
+    ["Geofence", fence ? fence.name : <Dash />],
+  ];
+
   return (
-    <div className="mx-auto max-w-6xl p-4 md:p-6">
-      <Link to="/app/map" className="text-sm text-slate-400 hover:text-white">
-        ← Live map
-      </Link>
+    <Column>
       <PageHeader
-        title={n.display_name}
-        subtitle={`${n.node_uid}${n.species ? ` · ${n.species}` : ""} · ${fence ? fence.name : "no geofence"}${n.is_active ? "" : " · inactive"}`}
+        back={
+          <Link to="/app/map" className="hover:text-fg">
+            ← Live map
+          </Link>
+        }
+        title={
+          <span className="inline-flex flex-wrap items-center gap-3">
+            {n.display_name}
+            <ZoneBadge zone={n.zone} />
+          </span>
+        }
+        subtitle={
+          <>
+            <span className="font-mono text-[13px]">{n.node_uid}</span>
+            {n.species ? ` · ${n.species}` : ""}
+            {n.is_active ? "" : " · inactive"}
+          </>
+        }
         actions={
           <>
-            <ZoneBadge zone={n.zone} className="mr-2" />
             <button type="button" className="btn-ghost" onClick={() => void download(`/nodes/${n.id}/telemetry.csv?since=${encodeURIComponent(since)}`, `${n.node_uid}_telemetry.csv`)}>
               Export CSV
             </button>
@@ -96,81 +126,95 @@ export function NodeDetailPage() {
           </>
         }
       />
-      {actionError && <div className="mb-4"><ErrorBanner message={actionError} /></div>}
+      {actionError && (
+        <div className="mb-4">
+          <ErrorBanner message={actionError} />
+        </div>
+      )}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
-        <div className="card overflow-hidden">
-          <div className="flex items-center justify-between border-b border-white/8 px-4 py-2.5">
-            <h2 className="text-sm font-semibold">Track</h2>
-            <div role="group" aria-label="Time window" className="flex gap-1">
+      <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+        <section className="panel overflow-hidden" aria-labelledby="track-h">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <h2 id="track-h" className="h-panel">
+              Track
+            </h2>
+            <div role="group" aria-label="Time window" className="flex rounded-full bg-ground p-0.5">
               {WINDOWS.map((w) => (
                 <button
                   key={w.hours}
                   type="button"
                   aria-pressed={hours === w.hours}
                   onClick={() => setHours(w.hours)}
-                  className={`rounded-md px-2.5 py-1 text-xs ${hours === w.hours ? "bg-brand-500/20 text-white" : "text-slate-400 hover:text-white"}`}
+                  className={`h-7 rounded-full px-3 text-[13px] font-medium transition-colors ${hours === w.hours ? "bg-raised text-fg" : "text-soft hover:text-fg"}`}
                 >
                   {w.label}
                 </button>
               ))}
             </div>
           </div>
-          <FleetMap nodes={[n]} fences={fence ? [fence] : []} tracks={{ [n.id]: track.data ?? [] }} className="h-[420px]" fitKey={`${n.id}-${hours}`} />
-        </div>
+          <FleetMap nodes={[n]} fences={fence ? [fence] : []} tracks={{ [n.id]: track.data ?? [] }} className="h-[440px]" fitKey={`${n.id}-${hours}`} />
+        </section>
 
-        <dl className="card grid content-start gap-3 p-4 text-sm">
-          {[
-            ["Last seen", timeAgo(n.last_seen_at)],
-            ["Position", n.latest ? `${coord(n.latest.lat)}, ${coord(n.latest.lon)}` : "-"],
-            ["GPS", n.latest ? `${n.latest.sats} sats · HDOP ${n.latest.hdop.toFixed(1)}` : "-"],
-            ["Battery", n.latest ? battery(n.latest.battery_mv) : "-"],
-            ["Radio", n.latest?.rssi != null ? `${n.latest.rssi.toFixed(0)} dBm · SNR ${n.latest.snr?.toFixed(1) ?? "-"} dB` : "-"],
-            ["Fixes in window", String(track.data?.length ?? 0)],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <dt className="label">{k}</dt>
-              <dd className="text-slate-100">{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <section className="panel p-4" aria-labelledby="now-h">
+          <h2 id="now-h" className="h-panel mb-3">
+            Now
+          </h2>
+          <dl className="divide-y divide-line/60 text-sm">
+            {facts.map(([k, v]) => (
+              <div key={k} className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="text-meta">{k}</dt>
+                <dd className="text-right text-fg">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </div>
 
-      <section className="card mt-4 overflow-x-auto">
-        <h2 className="border-b border-white/8 px-4 py-2.5 text-sm font-semibold">Latest fixes</h2>
-        {track.error && <div className="p-4"><ErrorBanner message={track.error} onRetry={track.reload} /></div>}
+      <section className="mt-8" aria-labelledby="fixes-h">
+        <div className="mb-2 flex items-baseline justify-between">
+          <h2 id="fixes-h" className="h-panel">
+            Latest fixes
+          </h2>
+          <p className="text-[13px] text-meta">
+            Newest {rows.length} of <span className="num">{fixCount}</span> in the window. Grey rows failed the quality gate.
+          </p>
+        </div>
+        {track.error && <ErrorBanner message={track.error} onRetry={track.reload} />}
         {rows.length === 0 ? (
-          <p className="p-4 text-sm text-slate-400">No fixes in this window.</p>
+          <p className="py-6 text-sm text-soft">No fixes in this window.</p>
         ) : (
-          <table className="w-full min-w-[720px]">
-            <thead className="border-b border-white/8">
-              <tr>
-                {["Seq", "Fix time", "Position", "HDOP / sats", "Zone", "Collar said", "RSSI"].map((h) => (
-                  <th key={h} scope="col" className="th-cell">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {rows.map((t) => (
-                <tr key={t.seq} className={t.fix_ok ? "" : "text-slate-500"}>
-                  <td className="td-cell font-mono text-xs">{t.seq}</td>
-                  <td className="td-cell">{dateTime(t.fix_time)}</td>
-                  <td className="td-cell font-mono text-xs">
-                    {coord(t.lat)}, {coord(t.lon)}
-                  </td>
-                  <td className="td-cell">
-                    {t.hdop.toFixed(1)} / {t.sats}
-                    {!t.fix_ok && <span className="ml-1 text-xs text-amber-300">ignored</span>}
-                  </td>
-                  <td className="td-cell"><ZoneBadge zone={t.evaluated_zone} /></td>
-                  <td className="td-cell"><ZoneBadge zone={t.reported_zone} /></td>
-                  <td className="td-cell">{t.rssi?.toFixed(0) ?? "-"}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[820px]">
+              <thead>
+                <tr>
+                  <th scope="col" className="th-cell text-right">Seq</th>
+                  <th scope="col" className="th-cell">Fix time</th>
+                  <th scope="col" className="th-cell">Position</th>
+                  <th scope="col" className="th-cell text-right">HDOP</th>
+                  <th scope="col" className="th-cell text-right">Sats</th>
+                  <th scope="col" className="th-cell">Server zone</th>
+                  <th scope="col" className="th-cell">Collar said</th>
+                  <th scope="col" className="th-cell text-right">RSSI dBm</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-line/60">
+                {rows.map((f) => (
+                  <tr key={f.seq} className={f.fix_ok ? "" : "text-meta"}>
+                    <td className="td-cell num text-right">{f.seq}</td>
+                    <td className="td-cell whitespace-nowrap">{dateTime(f.fix_time)}</td>
+                    <td className="td-cell num whitespace-nowrap">
+                      {coord(f.lat)}, {coord(f.lon)}
+                    </td>
+                    <td className="td-cell num text-right">{f.hdop.toFixed(1)}</td>
+                    <td className="td-cell num text-right">{f.sats}</td>
+                    <td className="td-cell"><ZoneBadge zone={f.evaluated_zone} /></td>
+                    <td className="td-cell"><ZoneBadge zone={f.reported_zone} /></td>
+                    <td className="td-cell num text-right">{f.rssi != null ? f.rssi.toFixed(0) : <Dash />}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
@@ -178,7 +222,7 @@ export function NodeDetailPage() {
       <Dialog open={secret !== null} title="New collar key" onClose={() => setSecret(null)}>
         {secret && <SecretReveal label="HMAC key (hex)" value={secret} hint="Put it in firmware/collar/secrets.h and re-flash the collar." />}
       </Dialog>
-    </div>
+    </Column>
   );
 }
 
@@ -202,21 +246,21 @@ function EditNodeDialog(props: { open: boolean; node: NodeSummary; fences: Geofe
       <form onSubmit={submit} className="space-y-3">
         {error && <ErrorBanner message={error} />}
         <label className="block">
-          <span className="label">Name</span>
+          <span className="field-label">Name</span>
           <input className="input" required maxLength={80} value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />
         </label>
         <div className="grid grid-cols-[1fr_auto] gap-3">
           <label className="block">
-            <span className="label">Species</span>
+            <span className="field-label">Species</span>
             <input className="input" maxLength={40} value={form.species} onChange={(e) => setForm({ ...form, species: e.target.value })} />
           </label>
           <label className="block">
-            <span className="label">Colour</span>
-            <input type="color" className="h-9 w-14 rounded border border-white/10 bg-ink-950" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
+            <span className="field-label">Colour</span>
+            <input type="color" className="h-9 w-14 rounded-lg border border-line bg-ground" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
           </label>
         </div>
         <label className="block">
-          <span className="label">Geofence</span>
+          <span className="field-label">Geofence</span>
           <select className="input" value={form.geofence_id ?? ""} onChange={(e) => setForm({ ...form, geofence_id: e.target.value ? Number(e.target.value) : null })}>
             <option value="">None</option>
             {props.fences.map((f) => (
@@ -226,7 +270,7 @@ function EditNodeDialog(props: { open: boolean; node: NodeSummary; fences: Geofe
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-sm text-soft">
           <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />
           Active (inactive collars are rejected at ingest)
         </label>
