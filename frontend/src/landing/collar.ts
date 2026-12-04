@@ -218,6 +218,45 @@ export function makeMaterials() {
 
 export type Materials = ReturnType<typeof makeMaterials>;
 
+// --------------------------------------------------------------- perfboard ---
+
+/**
+ * The carrier board, its four corners cut away in arcs around the case's screw posts (a plain
+ * rectangle would run straight through them). Top and bottom get the perfboard texture, mapped
+ * the way a box's top face is; the edges get the PCB edge colour.
+ */
+function perfboardGeometry(w: number, d: number, t: number) {
+  const hx = w / 2;
+  const hy = d / 2;
+  const clearance = 0.13; // post radius is 0.095
+  const [px, py] = corners(0.2)[3]!; // posts sit at (±px, ±py)
+  const dy = Math.sqrt(clearance ** 2 - (hx - px) ** 2); // where the cut meets the short edge
+  const dx = Math.sqrt(clearance ** 2 - (hy - py) ** 2); // where it meets the long edge
+  const shape = new THREE.Shape();
+  // counter-clockwise from the bottom edge; each corner is a clockwise (concave) arc round its post
+  const corner = (sx: number, sy: number, horizontalFirst: boolean) => {
+    const cx = sx * px;
+    const cy = sy * py;
+    const onLong: [number, number] = [cx - sx * dx, sy * hy];
+    const onShort: [number, number] = [sx * hx, cy - sy * dy];
+    const [a, b] = horizontalFirst ? [onLong, onShort] : [onShort, onLong];
+    shape.lineTo(a[0], a[1]);
+    shape.absarc(cx, cy, clearance, Math.atan2(a[1] - cy, a[0] - cx), Math.atan2(b[1] - cy, b[0] - cx), true);
+  };
+  shape.moveTo(0, -hy);
+  corner(1, -1, true);
+  corner(1, 1, false);
+  corner(-1, 1, true);
+  corner(-1, -1, false);
+  shape.lineTo(0, -hy);
+  const g = up(shape, t);
+  const pos = g.getAttribute("position");
+  const uv = g.getAttribute("uv");
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + hx) / w, (hy - pos.getZ(i)) / d);
+  uv.needsUpdate = true;
+  return g;
+}
+
 // ------------------------------------------------------------------- strap ---
 
 /** A flat ribbon round part of an ellipse in the XZ plane: the strap stands on its edge, as on the table in the photo. */
@@ -347,7 +386,7 @@ export function buildCollar(M: Materials): Collar {
   root.add(battery);
 
   const perf = new THREE.Group();
-  perf.add(box(2.08, 0.03, 0.96, topOnly(M.pcbEdge, M.perf)));
+  perf.add(mesh(perfboardGeometry(2.08, 0.96, 0.03), [M.perf, M.pcbEdge]));
   for (const x of [-0.75, -0.25, 0.6]) perf.add(box(0.36, 0.06, 0.05, M.pins, x, -0.06, -0.35));
   perf.position.y = 0.24;
   root.add(perf);
@@ -382,8 +421,9 @@ export function buildCollar(M: Materials): Collar {
     buzzers.add(mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.17, 32), M.buzzer, x, 0.085, 0.27));
     buzzers.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.005, 16), M.pins, x, 0.172, 0.27));
   }
-  buzzers.add(box(0.26, 0.022, 0.2, M.imu, 0.86, 0.02, -0.26));
-  buzzers.add(box(0.07, 0.03, 0.07, M.pins, 0.86, 0.042, -0.26));
+  // IMU breakout: tucked between the GPS board and the back-right screw post (it used to run into the post)
+  buzzers.add(box(0.26, 0.022, 0.2, M.imu, 0.84, 0.02, -0.18));
+  buzzers.add(box(0.07, 0.03, 0.07, M.pins, 0.84, 0.042, -0.18));
   buzzers.position.y = 0.28;
   root.add(buzzers);
 
