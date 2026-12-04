@@ -1,10 +1,10 @@
 import type { AlertKind, Zone } from "../types";
 
 export const ZONE_STYLE: Record<Zone, { label: string; badge: string; dot: string; hex: string }> = {
-  SAFE: { label: "Safe", badge: "bg-safe/14 text-safe", dot: "bg-safe", hex: "#c4b62a" },
-  WARNING: { label: "Warning", badge: "bg-warn/14 text-warn", dot: "bg-warn", hex: "#ec8a3a" },
-  BREACH: { label: "Breach", badge: "bg-breach/15 text-breach", dot: "bg-breach", hex: "#ef5350" },
-  UNKNOWN: { label: "No fix", badge: "bg-nofix/16 text-soft", dot: "bg-nofix", hex: "#8d8c85" },
+  SAFE: { label: "Safe", badge: "bg-safe/14 text-safe", dot: "bg-safe", hex: "#7ddc8f" },
+  WARNING: { label: "Warning", badge: "bg-warn/14 text-warn", dot: "bg-warn", hex: "#ff6b2c" },
+  BREACH: { label: "Breach", badge: "bg-breach/15 text-breach", dot: "bg-breach", hex: "#f43f5e" },
+  UNKNOWN: { label: "No fix", badge: "bg-nofix/16 text-soft", dot: "bg-nofix", hex: "#95a194" },
 };
 
 export const ALERT_LABEL: Record<AlertKind, string> = {

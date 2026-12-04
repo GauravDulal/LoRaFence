@@ -167,8 +167,8 @@ function ZoneRings({ nodes, counts }: { nodes: readonly NodeSummary[]; counts: R
         Collars by zone
       </h2>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={legend.map((z) => `${counts[z]} ${ZONE_STYLE[z].label}`).join(", ")}>
-        <rect x="56" y="22" width="248" height="130" rx="40" fill="none" stroke="#ec8a3a" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 5" />
-        <rect x="104" y="54" width="152" height="66" rx="22" fill="#c4b62a" fillOpacity="0.08" stroke="#c4b62a" strokeOpacity="0.7" strokeWidth="1.5" />
+        <rect x="56" y="22" width="248" height="130" rx="40" fill="none" stroke="#ff6b2c" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 5" />
+        <rect x="104" y="54" width="152" height="66" rx="22" fill="#7ddc8f" fillOpacity="0.08" stroke="#7ddc8f" strokeOpacity="0.7" strokeWidth="1.5" />
         {nodes.map((n) => {
           const [x, y] = place(n);
           return (
@@ -178,7 +178,7 @@ function ZoneRings({ nodes, counts }: { nodes: readonly NodeSummary[]; counts: R
               cy={y}
               r={6}
               fill={ZONE_STYLE[n.zone].hex}
-              stroke="#141311"
+              stroke="#102a1d"
               strokeWidth="2"
               className="cursor-pointer"
               onClick={() => navigate(`/app/nodes/${n.id}`)}

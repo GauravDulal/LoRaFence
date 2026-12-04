@@ -3,11 +3,13 @@
 .lp {
   --paper: var(--color-paper);
   --ink: var(--color-ink);
-  --ink-2: #211f1c;
-  --ink-3: #3a3833;
+  --ink-2: #10291c;
+  --ink-3: #2f5640;
   --muted: var(--color-muted);
-  --on-ink-soft: #b0afa7;
-  --brass: var(--color-brass);
+  --on-ink-soft: #c0c7b6;
+  --orange: var(--color-orange);
+  --ink-rgb: 22 54 38;
+  --on-orange: #0b1f14; /* text on the orange: 5.5:1 (the forest ink is only 4.3:1) */
   --font-d: var(--font-display);
   --m: clamp(20px, 2.6vw, 40px);
   --step-small: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem);
@@ -119,7 +121,7 @@
   right: 0;
   bottom: -4px;
   height: 3px;
-  background: var(--brass);
+  background: var(--orange);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.35s var(--ease);
@@ -155,8 +157,8 @@
 }
 .lp-btn-accent,
 .lp-btn-nav {
-  background: var(--brass);
-  color: var(--ink);
+  background: var(--orange);
+  color: var(--on-orange);
 }
 .lp-btn-accent:hover,
 .lp-btn-nav:hover {
@@ -197,6 +199,74 @@
 .tour-stage canvas[data-ready] {
   opacity: 1;
 }
+/* part names on the 3D scene: a dot on the part, an elbow line out to a column, the name (stage.ts) */
+.callouts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.co-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.co-lines g {
+  opacity: 0;
+}
+.co-lines path {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 1.25;
+  stroke-opacity: 0.8;
+}
+.co-lines circle {
+  fill: var(--orange);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.co-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  margin-top: calc(-0.62em - 3px);
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: rgb(var(--ink-rgb) / 0.78);
+  white-space: nowrap;
+  font-family: var(--font-d);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--paper);
+  will-change: transform, opacity;
+}
+.co-label[data-side="l"] {
+  translate: -100% 0;
+}
+@media (max-width: 699px) {
+  .co-label {
+    font-size: 13px;
+    letter-spacing: 0.01em;
+    text-transform: none;
+  }
+}
+/* phones: the stage is short, so the chapter heading would sit on the collar; each beat's title says it */
+@media (max-width: 699px) and (prefers-reduced-motion: no-preference) {
+  .tour-chapter .h-section {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .lp .tour-fallback {
   display: none;
 }
@@ -290,7 +360,7 @@
   transition: background-color 0.4s linear;
 }
 .beat-track span[data-on] {
-  background: var(--brass);
+  background: var(--orange);
 }
 @media (min-width: 900px) {
   .tour-stage::after {
@@ -298,7 +368,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(90deg, rgb(24 23 21 / 0.94) 0%, rgb(24 23 21 / 0.75) 28%, rgb(24 23 21 / 0) 48%); /* taste-skill-ignore: text scrim over the 3D stage */
+    background: linear-gradient(90deg, rgb(var(--ink-rgb) / 0.94) 0%, rgb(var(--ink-rgb) / 0.75) 28%, rgb(var(--ink-rgb) / 0) 48%); /* taste-skill-ignore: text scrim over the 3D stage */
   }
 }
 
@@ -336,7 +406,7 @@
   bottom: 0;
   max-width: min(560px, 100%);
   padding: 28px var(--m) 32px;
-  background: rgb(24 23 21 / 0.82);
+  background: rgb(var(--ink-rgb) / 0.82);
   font-size: var(--step-lead);
   line-height: 1.35;
 }
@@ -385,14 +455,14 @@
   cursor: grabbing;
 }
 .f-breach {
-  fill: #d4d3cb;
+  fill: #ddd5c1;
 }
 .f-band {
-  fill: #efc39a;
+  fill: #f6c4a6;
   transition: fill 0.4s linear;
 }
 .f-safe {
-  fill: #ddd59a;
+  fill: #b9d2ae;
 }
 .f-label {
   fill: var(--ink);
@@ -418,15 +488,15 @@
   outline: none;
 }
 .f-animal:focus-visible .f-dot {
-  stroke: var(--brass);
+  stroke: var(--orange);
   stroke-width: 4;
 }
 .fence-demo[data-zone="WARNING"] .f-halo {
-  stroke: #b05a12;
+  stroke: #c8460f;
   animation-duration: 0.9s;
 }
 .fence-demo[data-zone="BREACH"] .f-halo {
-  stroke: #c0302d;
+  stroke: #be1e3c;
   animation-duration: 0.5s;
 }
 @keyframes halo {
@@ -464,10 +534,10 @@
   line-height: 1;
 }
 .fence-demo[data-zone="WARNING"] .zone-name {
-  color: #a6520f;
+  color: #b8420f;
 }
 .fence-demo[data-zone="BREACH"] .zone-name {
-  color: #b42a27;
+  color: #b01d38;
 }
 .pips {
   display: flex;
@@ -481,7 +551,7 @@
 .pips span:not(.pips-n) {
   width: 36px;
   height: 14px;
-  background: #cfcec6;
+  background: #d5cdb8;
   transition: background-color 0.25s linear;
 }
 .pips span[data-on] {
@@ -539,7 +609,7 @@
   content: "";
   position: absolute;
   inset: 55% 0 0;
-  background: linear-gradient(to top, rgb(24 23 21 / 0.86), rgb(24 23 21 / 0)); /* taste-skill-ignore: legibility scrim under the figure */
+  background: linear-gradient(to top, rgb(var(--ink-rgb) / 0.86), rgb(var(--ink-rgb) / 0)); /* taste-skill-ignore: legibility scrim under the figure */
 }
 .figure-head {
   position: absolute;
@@ -551,7 +621,7 @@
   font-size: var(--step-sub);
   line-height: 1;
   padding: 10px 14px;
-  background: rgb(24 23 21 / 0.72);
+  background: rgb(var(--ink-rgb) / 0.72);
 }
 .figure-num {
   position: absolute;
@@ -565,7 +635,7 @@
 .figure-num span {
   font-size: 0.45em;
   margin-left: 0.06em;
-  color: var(--brass);
+  color: var(--orange);
 }
 .figure-text {
   position: absolute;
@@ -633,7 +703,7 @@
 }
 .origin-note {
   padding: 18px 20px;
-  background: #d9d8d0;
+  background: #ddd5c1;
 }
 .origin-inset img {
   width: 70%;
@@ -648,8 +718,8 @@
   display: block;
   height: 60svh;
   min-height: 360px;
-  background: var(--brass);
-  color: var(--ink);
+  background: var(--orange);
+  color: var(--on-orange);
   text-decoration: none;
   overflow: hidden;
   transition:
@@ -659,7 +729,7 @@
 .cta-band:hover,
 .cta-band:focus-visible {
   background: var(--ink);
-  color: var(--brass);
+  color: var(--orange);
 }
 .cta-note {
   position: absolute;

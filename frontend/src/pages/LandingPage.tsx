@@ -144,7 +144,7 @@ export function LandingPage() {
           </figure>
           <div className="origin-text" data-reveal>
             <h2 id="origin-title" className="h-section">
-              Started at a hackathon.
+              Born at a hackathon.
             </h2>
             <p className="body-l">
               LoRaFence began at United Technical College during the Semi;Colon Hackathon in January 2025, as an answer to

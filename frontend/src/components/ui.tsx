@@ -8,7 +8,7 @@ export function Mark({ size = 24, className = "" }: { size?: number; className?:
     <svg viewBox="0 0 32 32" width={size} height={size} className={className} aria-hidden focusable="false">
       <rect x="2" y="5" width="28" height="22" rx="8" fill="none" stroke="currentColor" strokeWidth="2.2" opacity="0.55" />
       <rect x="8" y="10" width="16" height="12" rx="4.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
-      <circle cx="16" cy="16" r="2.6" fill="var(--color-brass)" />
+      <circle cx="16" cy="16" r="2.6" fill="var(--color-orange)" />
     </svg>
   );
 }

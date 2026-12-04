@@ -192,8 +192,8 @@ export function makeMaterials() {
   const plastic = (color: string, rough = 0.62) =>
     new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, bumpMap: bump, bumpScale: 0.6 });
   return {
-    caseMat: plastic("#9aa198", 0.58),
-    caseInner: plastic("#7f857c", 0.7),
+    caseMat: plastic("#d6cdb6", 0.58),
+    caseInner: plastic("#b3aa94", 0.7),
     strap: new THREE.MeshStandardMaterial({ color: "#1b1b1a", roughness: 0.95, bumpMap: bump, bumpScale: 2.2 }),
     buckle: new THREE.MeshStandardMaterial({ color: "#121212", roughness: 0.5 }),
     steel: new THREE.MeshStandardMaterial({ color: "#c9cbcc", roughness: 0.28, metalness: 1 }),

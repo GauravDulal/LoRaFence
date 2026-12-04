@@ -9,7 +9,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { buildCollar, makeMaterials } from "./collar";
+import { buildCollar, H_BASE, makeMaterials } from "./collar";
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (x: number) => x * x * (3 - 2 * x);
@@ -53,6 +53,25 @@ function poseAt(p: number, out: { pos: THREE.Vector3; tgt: THREE.Vector3; fov: n
   return out;
 }
 
+/**
+ * Part names that ride on the scene, each with a short leader line from the part. `on` gives the
+ * progress windows where the label shows; every label also shows while all the layers are apart.
+ */
+const APART: [number, number] = [0.64, 0.81];
+const CALLOUTS: { name: string; part: keyof PartRefs; on: [number, number][]; side?: "l" | "r" }[] = [
+  { name: "M3 lid screws", part: "screws", on: [[0.1, 0.17]], side: "l" },
+  { name: "Sealed ABS lid", part: "lid", on: [[0.18, 0.29]], side: "r" },
+  { name: "LoRa32 radio + OLED", part: "radio", on: [[0.31, 0.39]], side: "l" },
+  { name: "Ceramic-patch GPS", part: "gps", on: [[0.41, 0.49]], side: "r" },
+  { name: "Twin buzzers", part: "buzzers", on: [[0.51, 0.59]], side: "r" },
+  { name: "Perfboard carrier", part: "perf", on: [], side: "l" },
+  { name: "1-cell LiPo", part: "battery", on: [], side: "r" },
+  { name: "ABS case + SMA", part: "base", on: [], side: "l" },
+];
+type PartRefs = { screws: THREE.Object3D; lid: THREE.Object3D; radio: THREE.Object3D; gps: THREE.Object3D; buzzers: THREE.Object3D; perf: THREE.Object3D; battery: THREE.Object3D; base: THREE.Object3D };
+
+const fade = (p: number, [a, b]: [number, number]) => seg(p, a - 0.012, a + 0.01) * (1 - seg(p, b - 0.01, b + 0.012));
+
 export async function initStage(canvas: HTMLCanvasElement, section: HTMLElement, { reduced }: { reduced: boolean }) {
   if (document.fonts?.ready) await document.fonts.ready;
 
@@ -63,7 +82,7 @@ export async function initStage(canvas: HTMLCanvasElement, section: HTMLElement,
   renderer.shadowMap.enabled = true; // taste-skill-ignore: WebGL shadow map
   renderer.shadowMap.type = THREE.PCFSoftShadowMap; // taste-skill-ignore: WebGL shadow map
 
-  const BG = new THREE.Color("#181715");
+  const BG = new THREE.Color("#163626");
   const scene = new THREE.Scene();
   scene.background = BG;
   scene.fog = new THREE.Fog(BG, 8, 17);
@@ -92,15 +111,128 @@ export async function initStage(canvas: HTMLCanvasElement, section: HTMLElement,
   const rim = new THREE.DirectionalLight("#cfdcff", 1.3);
   rim.position.set(4, 3, -5);
   scene.add(rim);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#2a2a28", 0.35));
+  scene.add(new THREE.HemisphereLight("#ffffff", "#1f3a2b", 0.35));
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: "#23211e", roughness: 0.92 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: "#1a3e2c", roughness: 0.92 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true; // taste-skill-ignore: WebGL shadow
   scene.add(floor);
 
   const c = buildCollar(makeMaterials());
   scene.add(c.root);
+  // callouts: a dot on each part, an elbow line out to a column beside the product, the part's name.
+  // Lines are one SVG over the canvas; names are DOM text (never HTML strings). Placed by placeCallouts.
+  const parts: PartRefs = { screws: c.screws[1] ?? c.screws[0]!, lid: c.lid, radio: c.radio, gps: c.gps, buzzers: c.buzzers, perf: c.perf, battery: c.battery, base: c.base };
+  const NS = "http://www.w3.org/2000/svg";
+  const layer = document.createElement("div");
+  layer.className = "callouts";
+  layer.setAttribute("aria-hidden", "true");
+  const lines = document.createElementNS(NS, "svg");
+  lines.setAttribute("class", "co-lines");
+  layer.appendChild(lines);
+  canvas.parentElement?.appendChild(layer);
+  const tags = CALLOUTS.map((co) => {
+    const g = document.createElementNS(NS, "g");
+    const path = document.createElementNS(NS, "path");
+    const dot = document.createElementNS(NS, "circle");
+    dot.setAttribute("r", "4");
+    g.append(path, dot);
+    lines.appendChild(g);
+    const label = document.createElement("span");
+    label.className = "co-label";
+    label.textContent = co.name;
+    layer.appendChild(label);
+    return { co, g, path, dot, label, x: 0, y: 0, o: 0, lw: 0, side: "r" as "l" | "r" };
+  });
+  const box = new THREE.Box3();
+  const pt = new THREE.Vector3();
+  const corner = new THREE.Vector3();
+  const textExtent = document.createRange();
+  const toScreen = (v: THREE.Vector3) => {
+    v.project(camera);
+    return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, front: v.z < 1 };
+  };
+  const placeCallouts = (p: number) => {
+    lines.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    // each column sits just beyond the labelled parts' own outline on screen (not the whole model:
+    // a 3D box's projected corners reach well past the visible collar, and the strap is not labelled)
+    let minX = Infinity;
+    let maxX = -Infinity;
+    const wide = w >= 900;
+    // how far down the canvas the fixed header reaches (the canvas sits under it on desktop, below it on phones)
+    const headerBottom = document.querySelector(".lp-nav")?.getBoundingClientRect().bottom ?? 0;
+    const cv = canvas.getBoundingClientRect();
+    const clear = Math.max(0, headerBottom - cv.top) + 12;
+    // wide screens: where the words on the left really end (their boxes are much wider than the text)
+    let textRight = -Infinity;
+    if (wide) {
+      for (const el of section.querySelectorAll(".tour-chapter .h-section, .beat[data-on] .beat-title, .beat[data-on] .beat-text")) {
+        textExtent.selectNodeContents(el);
+        textRight = Math.max(textRight, textExtent.getBoundingClientRect().right);
+      }
+      textRight -= cv.left;
+    }
+    for (const t of tags) {
+      t.o = Math.max(fade(p, APART), ...t.co.on.map((win) => fade(p, win)));
+      if (t.o < 0.01) continue;
+      t.side = t.co.side ?? "r";
+      box.setFromObject(parts[t.co.part]);
+      if (t.co.part !== "base") {
+        // the case's box includes the antenna, which sticks out past the case on the left
+        for (let i = 0; i < 8; i++) {
+          corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+          const s = toScreen(corner);
+          if (s.front && s.y > 0 && s.y < h) {
+            minX = Math.min(minX, s.x);
+            maxX = Math.max(maxX, s.x);
+          }
+        }
+      }
+      box.getCenter(pt);
+      pt.x += ((t.side === "r" ? box.max.x : box.min.x) - pt.x) * 0.3;
+      if (t.co.part === "base") {
+        // on the case's front wall, below the rim (its top would land on the battery inside)
+        pt.y = box.min.y + H_BASE * 0.5;
+        pt.z = box.max.z;
+      } else if (t.co.part === "screws") {
+        pt.y = box.getCenter(corner).y; // on the shaft: the heads can rise under the header
+      } else {
+        pt.y = box.max.y;
+      }
+      const s = toScreen(pt);
+      t.x = s.x;
+      t.y = s.y;
+      t.lw = t.label.offsetWidth; // read before any write below, so layout is computed once
+      if (!s.front || s.x < 0 || s.x > w || s.y < clear || s.y > h) t.o = 0;
+    }
+    // a left label that would run into the words goes to the right column instead
+    for (const t of tags) {
+      if (t.o >= 0.01 && t.side === "l" && minX - 36 - 6 - t.lw < textRight + 32) t.side = "r";
+    }
+    // stack each column top to bottom, at least 26 px apart
+    for (const side of ["l", "r"] as const) {
+      const col = tags.filter((t) => t.o >= 0.01 && t.side === side).sort((a, b) => a.y - b.y);
+      let prev = -Infinity;
+      for (const t of col) {
+        const ly = Math.max(t.y - 18, prev + 26, clear);
+        prev = ly;
+        // beside the product, but never past the screen edge (narrow phones: the label may overlap the product)
+        const lx = side === "r" ? Math.min(maxX + 36, w - 12 - t.lw) : Math.max(minX - 36, 12 + t.lw);
+        const elbow = side === "r" ? lx - 14 : lx + 14;
+        t.path.setAttribute("d", `M${t.x.toFixed(1)} ${t.y.toFixed(1)} L${(elbow - (side === "r" ? 1 : -1) * Math.min(20, Math.abs(ly - t.y))).toFixed(1)} ${ly.toFixed(1)} L${lx.toFixed(1)} ${ly.toFixed(1)}`);
+        t.dot.setAttribute("cx", t.x.toFixed(1));
+        t.dot.setAttribute("cy", t.y.toFixed(1));
+        t.label.dataset.side = side;
+        t.label.style.transform = `translate(${(side === "r" ? lx + 6 : lx - 6).toFixed(1)}px, ${ly.toFixed(1)}px)`;
+      }
+    }
+    for (const t of tags) {
+      const o = t.o >= 0.01 ? t.o.toFixed(3) : "0";
+      t.g.style.opacity = o;
+      t.label.style.opacity = o;
+    }
+  };
+
   const home = {
     lid: c.lid.position.y,
     radio: c.radio.position.y,
@@ -247,6 +379,7 @@ export async function initStage(canvas: HTMLCanvasElement, section: HTMLElement,
     const k = `${sp.toFixed(5)}|${cam.pos.x.toFixed(4)},${cam.pos.y.toFixed(4)},${cam.pos.z.toFixed(4)}|${c.root.rotation.y.toFixed(4)}|${c.led.emissiveIntensity}|${w}x${h}|${quality}`;
     if (k === lastKey) return;
     lastKey = k;
+    placeCallouts(p);
     composer.render();
     if (!canvas.dataset.ready) canvas.dataset.ready = "1";
   };
@@ -258,6 +391,7 @@ export async function initStage(canvas: HTMLCanvasElement, section: HTMLElement,
     window.removeEventListener("pointermove", onPointer);
     composer.dispose();
     target.dispose();
+    layer.remove();
     renderer.dispose();
     pmrem.dispose();
   };

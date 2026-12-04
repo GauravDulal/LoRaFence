@@ -46,19 +46,19 @@ export function FleetMap({ nodes, fences, tracks = {}, className = "h-full", fit
       />
       <FitBounds bounds={bounds} fitKey={readyKey} />
       {fences.map((f) => (
-        <Polygon key={`o${f.id}`} positions={f.outer_ring} pathOptions={{ color: "#ec8a3a", weight: 2, dashArray: "6 6", fillColor: "#ec8a3a", fillOpacity: 0.05 }}>
+        <Polygon key={`o${f.id}`} positions={f.outer_ring} pathOptions={{ color: "#ff6b2c", weight: 2, dashArray: "6 6", fillColor: "#ff6b2c", fillOpacity: 0.05 }}>
           <Tooltip sticky>{`${f.name}: warning band`}</Tooltip>
         </Polygon>
       ))}
       {fences.map((f) => (
-        <Polygon key={`i${f.id}`} positions={f.inner_ring} pathOptions={{ color: "#c4b62a", weight: 2, fillColor: "#c4b62a", fillOpacity: 0.1 }}>
+        <Polygon key={`i${f.id}`} positions={f.inner_ring} pathOptions={{ color: "#7ddc8f", weight: 2, fillColor: "#7ddc8f", fillOpacity: 0.1 }}>
           <Tooltip sticky>{`${f.name}: safe zone`}</Tooltip>
         </Polygon>
       ))}
       {Object.entries(tracks).map(([id, track]) => {
         const node = nodes.find((n) => n.id === Number(id));
         return track.length > 1 ? (
-          <Polyline key={`t${id}`} positions={track.map((t) => [t.lat, t.lon] as LatLon)} pathOptions={{ color: node?.color ?? "#e8e8e3", weight: 3, opacity: 0.8 }} />
+          <Polyline key={`t${id}`} positions={track.map((t) => [t.lat, t.lon] as LatLon)} pathOptions={{ color: node?.color ?? "#ebe5d5", weight: 3, opacity: 0.8 }} />
         ) : null;
       })}
       {nodes.map((n) =>
@@ -67,7 +67,7 @@ export function FleetMap({ nodes, fences, tracks = {}, className = "h-full", fit
             key={n.id}
             center={[n.latest.lat, n.latest.lon]}
             radius={9}
-            pathOptions={{ color: "#141311", weight: 3, fillColor: ZONE_STYLE[n.zone].hex, fillOpacity: 1 }}
+            pathOptions={{ color: "#102a1d", weight: 3, fillColor: ZONE_STYLE[n.zone].hex, fillOpacity: 1 }}
           >
             <Tooltip direction="top" offset={[0, -8]}>
               {n.display_name}
